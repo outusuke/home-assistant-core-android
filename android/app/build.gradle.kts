@@ -51,10 +51,13 @@ chaquopy {
     defaultConfig {
         version = "3.14"
         buildPython("python")
+        // Install the CI-built wheel by path so PyPI's homeassistant is never considered
+        val haWheel = layout.projectDirectory.dir("wheels").asFile
+            .listFiles { f -> f.name.startsWith("homeassistant-") && f.name.endsWith(".whl") }
+            ?.firstOrNull() ?: error("homeassistant wheel missing in android/app/wheels")
         pip {
-            // The wheel built by CI from this checkout
             options("--find-links", layout.projectDirectory.dir("wheels").asFile.path)
-            install("homeassistant")
+            install(haWheel.path)
         }
     }
 }
