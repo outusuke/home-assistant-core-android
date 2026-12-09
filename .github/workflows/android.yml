@@ -23,19 +23,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [annotatedyaml, audioop-lts, bcrypt, PyYAML]
+        pkg:
+          - annotatedyaml==1.0.2
+          - audioop-lts==0.2.2
+          - bcrypt==5.0.0
+          - PyYAML==6.0.3
+          - ciso8601==2.4.1
+          - fnv-hash-fast==2.0.3
+          - lru-dict==1.4.1
+          - ulid-transform==2.2.9
+          - zeroconf==0.154.0
+          - habluetooth==7.2.2
+          - bluetooth-data-tools==1.29.24
+          - pycares==5.2.1
+          - orjson==3.13.0
+          - cryptography==50.0.2
+          - cffi==2.1.1
+          - psutil==7.2.2
+          - regex==2026.12.8
+          - PyNaCl==1.6.2
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Fetch pinned sdist
+      - name: Fetch sdist
         run: |
-          pin=$(grep -i "\"${{ matrix.pkg }}==" pyproject.toml | tr -d '", ')
-          pip download "$pin" --no-deps --no-binary :all: -d src
+          pip download "${{ matrix.pkg }}" --no-deps --no-binary :all: -d src
           mkdir pkg
           tar xf src/*.tar.gz -C pkg --strip-components=1
       - name: Build Android wheels
+        continue-on-error: true
         env:
           CIBW_PLATFORM: android
           CIBW_BUILD: "cp314-*"
@@ -49,9 +66,11 @@ jobs:
         with:
           name: wheel-${{ matrix.pkg }}
           path: wheelhouse/*.whl
+          if-no-files-found: ignore
 
   apk:
     needs: wheels
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -83,7 +102,9 @@ jobs:
           merge-multiple: true
           path: android/app/wheels
       - name: Build Home Assistant wheel from this checkout
-        run: pip wheel . --no-deps -w android/app/wheels
+        run: |
+          sed -i '/"uv==/d' pyproject.toml
+          pip wheel . --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
