@@ -2,8 +2,20 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Create a draft release with the signed APK
+        type: boolean
+        default: false
+      tag:
+        description: Release tag (required when creating a release)
+        type: string
+        default: ""
   push:
     tags: ["android-*"]
+
+permissions:
+  contents: write
 
 jobs:
   wheels:
@@ -38,7 +50,19 @@ jobs:
   apk:
     needs: wheels
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
+      - name: Check signing secrets
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::KEYSTORE_BASE64 secret is empty"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::KEYSTORE_PASSWORD secret is empty"; exit 1; }
+          if [ "${{ inputs.release }}" = "true" ] && [ -z "${{ inputs.tag }}" ]; then
+            echo "::error::tag input is required when release is enabled"; exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -57,9 +81,18 @@ jobs:
           path: android/app/wheels
       - name: Build Home Assistant wheel from this checkout
         run: pip wheel . --no-deps -w android/app/wheels
-      - name: Build APK
-        run: gradle -p android assembleDebug --no-daemon
+      - name: Decode keystore
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build signed APK
+        run: gradle -p android assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: homeassistant-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: homeassistant-android-release
+          path: android/app/build/outputs/apk/release/*.apk
+      - name: Create draft release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ inputs.tag }}" android/app/build/outputs/apk/release/*.apk --draft --generate-notes
