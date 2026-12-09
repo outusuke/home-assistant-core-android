@@ -37,11 +37,7 @@ jobs:
           - bluetooth-data-tools==1.29.24
           - pycares==5.2.1
           - orjson==3.13.0
-          - cryptography==50.0.2
-          - cffi==2.1.1
-          - psutil==7.2.2
           - regex==2026.12.8
-          - PyNaCl==1.6.2
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -62,6 +58,9 @@ jobs:
           CIBW_TEST_SKIP: "*"
           CIBW_BEFORE_ALL: "rustup target add aarch64-linux-android x86_64-linux-android"
         run: pipx run cibuildwheel==4.4.0 pkg --output-dir wheelhouse
+      - name: List built wheels
+        if: always()
+        run: ls -1 wheelhouse || echo "no wheels built"
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.pkg }}
@@ -104,13 +103,23 @@ jobs:
       - name: Build Home Assistant wheel from this checkout
         run: |
           sed -i '/"uv==/d' pyproject.toml
+          sed -i -E 's/"(cryptography|Pillow)==[^"]*"/"\1"/' pyproject.toml
           pip wheel . --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: List wheels
+        run: ls -1 android/app/wheels
       - name: Build signed APK
-        run: gradle -p android assembleRelease --no-daemon
+        run: |
+          set -o pipefail
+          gradle -p android assembleRelease --no-daemon 2>&1 | tee build.log
+      - name: Show first pip conflict
+        if: failure()
+        run: |
+          grep -n -m1 -B2 -A12 "Cannot install" build.log || true
+          grep -n -A25 "The conflict is caused by" build.log | head -40 || true
       - uses: actions/upload-artifact@v4
         with:
           name: homeassistant-android-release
