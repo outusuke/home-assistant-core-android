@@ -16,7 +16,7 @@ FAULT_LOG_FILENAME = "home-assistant.log.fault"
 
 def validate_environment() -> None:
     """Validate that Home Assistant is started from a container or a venv."""
-    if not is_virtual_env() and not is_docker_env():
+    if sys.platform != "android" and not is_virtual_env() and not is_docker_env():
         print(
             "Home Assistant must be run in a Python virtual environment or a container.",
             file=sys.stderr,
