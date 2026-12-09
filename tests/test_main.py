@@ -13,6 +13,23 @@ _PYTHON_VERSION_ERROR = (
 )
 
 
+@pytest.mark.parametrize(
+    ("platform", "supported"),
+    [
+        ("linux", True),
+        ("darwin", True),
+        ("android", True),
+        ("win32", False),
+    ],
+)
+def test_validate_os(platform: str, supported: bool) -> None:
+    """Test OS validation accepts Android and rejects native Windows."""
+    with patch("sys.platform", platform), patch("sys.exit") as mock_exit:
+        main.validate_os()
+
+    assert mock_exit.called is not supported
+
+
 @patch("sys.exit")
 @pytest.mark.parametrize(
     ("is_venv", "is_docker", "expected_exit_calls", "expected_stderr"),
