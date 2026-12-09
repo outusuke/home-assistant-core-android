@@ -6,7 +6,37 @@ on:
     tags: ["android-*"]
 
 jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pkg: [annotatedyaml, bcrypt, PyYAML]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Fetch pinned sdist
+        run: |
+          pin=$(grep -i "\"${{ matrix.pkg }}==" pyproject.toml | tr -d '", ')
+          pip download "$pin" --no-deps --no-binary :all: -d src
+          mkdir pkg
+          tar xf src/*.tar.gz -C pkg --strip-components=1
+      - name: Build Android wheels
+        env:
+          CIBW_PLATFORM: android
+          CIBW_BUILD: "cp314-*"
+          CIBW_ARCHS: "arm64_v8a x86_64"
+          CIBW_BEFORE_ALL: "rustup target add aarch64-linux-android x86_64-linux-android"
+        run: pipx run cibuildwheel==4.4.0 pkg --output-dir wheelhouse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.pkg }}
+          path: wheelhouse/*.whl
+
   apk:
+    needs: wheels
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +50,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: android/app/wheels
       - name: Build Home Assistant wheel from this checkout
         run: pip wheel . --no-deps -w android/app/wheels
       - name: Build APK
