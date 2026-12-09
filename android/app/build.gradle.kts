@@ -57,6 +57,8 @@ chaquopy {
             ?.firstOrNull() ?: error("homeassistant wheel missing in android/app/wheels")
         pip {
             options("--find-links", layout.projectDirectory.dir("wheels").asFile.path)
+            // Flet publishes Android wheels (cryptography, cffi, ...) that PyPI and Chaquopy lack
+            options("--extra-index-url", "https://pypi.flet.dev")
             install(haWheel.path)
         }
     }
