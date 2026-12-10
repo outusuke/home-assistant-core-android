@@ -105,6 +105,8 @@ jobs:
           sed -i '/"uv==/d' pyproject.toml
           sed -i -E 's/"cryptography==[^"]*"/"cryptography"/; s/"pyopenssl==[^"]*"/"pyopenssl==26.2.0"/' pyproject.toml
           pip wheel . --no-deps -w android/app/wheels
+          # PyRIC is sdist-only and Chaquopy will not take it from PyPI
+          pip wheel pyric==0.1.6.3 --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
