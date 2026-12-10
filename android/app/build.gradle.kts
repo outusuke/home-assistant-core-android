@@ -62,6 +62,8 @@ chaquopy {
             // Exact pins stop pip backtracking into releases without Android wheels
             options("--constraint", rootProject.file("constraints.txt").path)
             install(haWheel.path)
+            // Integration requirements, since HA runs with --skip-pip
+            install("-r", rootProject.file("requirements.txt").path)
         }
     }
 }

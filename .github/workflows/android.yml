@@ -38,6 +38,11 @@ jobs:
           - pycares==5.2.1
           - orjson==3.13.0
           - regex==2026.12.8
+          - cached-ipaddress==1.1.2
+          - dbus-fast==5.2.0
+          - gazetteer-matcher==1.1.0
+          - pymicro-vad==1.0.1
+          - pyspeex-noise==1.0.2
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -105,8 +110,8 @@ jobs:
           sed -i '/"uv==/d' pyproject.toml
           sed -i -E 's/"cryptography==[^"]*"/"cryptography"/; s/"pyopenssl==[^"]*"/"pyopenssl==26.2.0"/' pyproject.toml
           pip wheel . --no-deps -w android/app/wheels
-          # PyRIC is sdist-only and Chaquopy will not take it from PyPI
-          pip wheel pyric==0.1.6.3 --no-deps -w android/app/wheels
+          # Chaquopy will not take these sdist-only packages from PyPI
+          pip wheel pyric==0.1.6.3 PyTurboJPEG==1.8.3 --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -118,7 +123,7 @@ jobs:
           for abi in arm64-v8a x86_64; do
             pip download --only-binary :all: --python-version 3.14 --platform "android_24_${abi//-/_}" \
               --extra-index-url https://pypi.flet.dev -c android/constraints.txt -d "$RUNNER_TEMP/$abi" \
-              cryptography cffi PyNaCl Pillow grpcio psutil
+              cryptography cffi PyNaCl Pillow grpcio psutil numpy av
             # Chaquopy does not search the folder Flet installs these into
             mkdir -p "android/app/src/main/jniLibs/$abi"
             for whl in "$RUNNER_TEMP/$abi"/flet_*.whl; do
