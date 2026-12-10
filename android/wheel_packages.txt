@@ -20,8 +20,8 @@ dbus-fast
 gazetteer-matcher
 pymicro-vad
 pyspeex-noise
-multidict==7.2.1
-yarl
-frozenlist==1.8.0
-propcache
+multidict==7.2.1 optional
+yarl optional
+frozenlist==1.8.0 optional
+propcache optional
 SQLAlchemy

@@ -42,10 +42,15 @@ def resolve() -> list[tuple[str, str, bool]]:
             missing.append(name)
             continue
         if pinned and theirs and pinned != theirs:
-            print(f"::warning::{name} pinned to {pinned}, upstream has {theirs}", file=sys.stderr)
+            print(
+                f"::warning::{name} pinned to {pinned}, upstream has {theirs}",
+                file=sys.stderr,
+            )
         out.append((name, version, "optional" in tokens[1:]))
     if missing:
-        sys.exit(f"::error::No pin for {', '.join(missing)}: add name==version to wheel_packages.txt")
+        sys.exit(
+            f"::error::No pin for {', '.join(missing)}: add name==version to wheel_packages.txt"
+        )
     return out
 
 
@@ -56,8 +61,11 @@ def main() -> None:
         print(json.dumps({"pkg": [f"{n}=={v}" for n, v, _ in entries]}))
     elif cmd == "check" and len(sys.argv) == 3:
         found = [p.name.lower() for p in Path(sys.argv[2]).glob("*android*.whl")]
-        absent = [(n, opt) for n, _, opt in entries
-                  if not any(f.startswith(norm(n).replace("-", "_") + "-") for f in found)]
+        absent = [
+            (n, opt)
+            for n, _, opt in entries
+            if not any(f.startswith(norm(n).replace("-", "_") + "-") for f in found)
+        ]
         for name, optional in absent:
             level = "warning" if optional else "error"
             print(f"::{level}::No Android wheel for {name}")

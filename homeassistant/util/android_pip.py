@@ -40,7 +40,7 @@ def install(package: str, upgrade: bool, timeout: int | None) -> bool:
     # pip's own logging setup would close Home Assistant's log handlers
     base_command.setup_logging = lambda *args, **kwargs: logging.INFO
     # Its import guard would break imports on Home Assistant's other threads
-    install_command._prevent_further_imports = lambda **kwargs: contextlib.nullcontext()
+    install_command._prevent_further_imports = lambda **kwargs: contextlib.nullcontext()  # noqa: SLF001
 
     args = [
         "install",
