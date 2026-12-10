@@ -30,8 +30,6 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
-        startForegroundService(Intent(this, HaService::class.java))
-
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -100,6 +98,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Brings HA back if it was stopped from the notification while this screen stayed open
+        startForegroundService(Intent(this, HaService::class.java))
         web.onResume()
         web.resumeTimers()
     }
