@@ -17,6 +17,9 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.merge.outputs.needed }}
+      tag: ${{ steps.tag.outputs.tag }}
     env:
       UPSTREAM: https://github.com/home-assistant/core.git
       GH_TOKEN: ${{ github.token }}
@@ -86,3 +89,10 @@ jobs:
           git push origin "sync/$tag"
           gh pr create --base android --head "sync/$tag" \
             --title "Merge upstream $tag" --body-file pins.md
+
+  test:
+    needs: sync
+    if: needs.sync.outputs.needed == 'true'
+    uses: ./.github/workflows/android-tests.yml
+    with:
+      ref: sync/${{ needs.sync.outputs.tag }}

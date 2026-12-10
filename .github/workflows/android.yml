@@ -18,36 +18,21 @@ permissions:
   contents: write
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: echo "matrix=$(python3 android/wheels.py matrix)" >> "$GITHUB_OUTPUT"
+
   wheels:
+    needs: plan
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        pkg:
-          - annotatedyaml==1.0.2
-          - audioop-lts==0.2.2
-          - bcrypt==5.0.0
-          - PyYAML==6.0.3
-          - ciso8601==2.4.1
-          - fnv-hash-fast==2.0.3
-          - lru-dict==1.4.1
-          - ulid-transform==2.2.9
-          - zeroconf==0.154.0
-          - habluetooth==7.2.2
-          - bluetooth-data-tools==1.29.24
-          - pycares==5.2.1
-          - orjson==3.13.0
-          - regex==2026.12.8
-          - cached-ipaddress==1.1.2
-          - dbus-fast==5.2.0
-          - gazetteer-matcher==1.1.0
-          - pymicro-vad==1.0.1
-          - pyspeex-noise==1.0.2
-          - multidict==7.2.1
-          - yarl==1.25.1
-          - frozenlist==1.8.0
-          - propcache==0.5.4
-          - SQLAlchemy==2.1.9
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -81,7 +66,7 @@ jobs:
           if-no-files-found: ignore
 
   apk:
-    needs: wheels
+    needs: [plan, wheels]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
@@ -113,6 +98,8 @@ jobs:
           pattern: wheel-*
           merge-multiple: true
           path: android/app/wheels
+      - name: Check Android wheels
+        run: python3 android/wheels.py check android/app/wheels
       - name: Build Home Assistant wheel from this checkout
         run: |
           sed -i '/"uv==/d' pyproject.toml

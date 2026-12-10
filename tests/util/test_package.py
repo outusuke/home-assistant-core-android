@@ -37,6 +37,7 @@ def mock_sys() -> Generator[MagicMock]:
     """Mock sys."""
     with patch("homeassistant.util.package.sys", spec=object) as sys_mock:
         sys_mock.executable = "python3"
+        sys_mock.platform = "linux"
         yield sys_mock
 
 

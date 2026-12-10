@@ -1,0 +1,27 @@
+# Packages built as Android wheels. A bare name takes upstream's pin,
+# name==version overrides it (needed for packages upstream doesn't pin).
+# "optional" lets the APK build go ahead on PyPI's pure-Python fallback.
+annotatedyaml
+audioop-lts
+bcrypt
+PyYAML
+ciso8601
+fnv-hash-fast
+lru-dict
+ulid-transform
+zeroconf
+habluetooth==7.2.2
+bluetooth-data-tools
+pycares==5.2.1
+orjson
+regex==2026.12.8
+cached-ipaddress
+dbus-fast
+gazetteer-matcher
+pymicro-vad
+pyspeex-noise
+multidict==7.2.1
+yarl
+frozenlist==1.8.0
+propcache
+SQLAlchemy

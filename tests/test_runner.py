@@ -499,8 +499,10 @@ def test_freeze_startup_objects() -> None:
     with (
         patch("homeassistant.runner.gc.collect") as mock_collect,
         patch("homeassistant.runner.gc.freeze") as mock_freeze,
+        patch("homeassistant.runner.ctypes.CDLL") as mock_cdll,
     ):
         runner._freeze_startup_objects(MagicMock())
 
     mock_collect.assert_called_once()
     mock_freeze.assert_called_once()
+    mock_cdll.return_value.mallopt.assert_called_once_with(-101, 0)
