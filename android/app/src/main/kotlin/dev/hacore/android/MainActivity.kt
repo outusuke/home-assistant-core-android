@@ -3,9 +3,12 @@ package dev.hacore.android
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
@@ -18,6 +21,7 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private val url = "http://127.0.0.1:8123"
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var web: WebView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,6 +35,23 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = WebViewClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams,
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                // The page's accept filter greys out .tar backups on some pickers
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                startActivityForResult(intent, 1)
+                return true
+            }
+        }
 
         val loading = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -67,6 +88,18 @@ class MainActivity : Activity() {
         } finally {
             connection.disconnect()
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        val clip = data?.clipData
+        val uris = when {
+            resultCode != RESULT_OK -> null
+            clip != null -> Array(clip.itemCount) { clip.getItemAt(it).uri }
+            else -> data?.data?.let { arrayOf(it) }
+        }
+        fileCallback?.onReceiveValue(uris)
+        fileCallback = null
     }
 
     @Deprecated("Deprecated in Java")
