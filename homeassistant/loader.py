@@ -62,6 +62,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# These need BlueZ, raw sockets or the go2rtc binary, none of which an app gets
+_ANDROID_SKIPPED_DEFAULTS = {"bluetooth", "dhcp", "go2rtc"}
+
 LORAWAN_SCHEMA = probatio.All(
     [
         probatio.All(
@@ -953,7 +956,10 @@ class Integration:
     @cached_property
     def dependencies(self) -> list[str]:
         """Return dependencies."""
-        return self.manifest.get("dependencies", [])
+        dependencies = self.manifest.get("dependencies", [])
+        if sys.platform == "android" and self.domain == "default_config":
+            return [dep for dep in dependencies if dep not in _ANDROID_SKIPPED_DEFAULTS]
+        return dependencies
 
     @cached_property
     def after_dependencies(self) -> list[str]:

@@ -1,6 +1,7 @@
 """Support for recording details."""
 
 import logging
+import sys
 from typing import Any
 
 import probatio
@@ -51,7 +52,8 @@ DEFAULT_DB_FILE = "home-assistant_v2.db"
 DEFAULT_DB_INTEGRITY_CHECK = True
 DEFAULT_DB_MAX_RETRIES = 10
 DEFAULT_DB_RETRY_WAIT = 3
-DEFAULT_COMMIT_INTERVAL = 5
+# Fewer commits let the phone sleep and spare its flash
+DEFAULT_COMMIT_INTERVAL = 30 if sys.platform == "android" else 5
 
 CONF_AUTO_PURGE = "auto_purge"
 CONF_AUTO_REPACK = "auto_repack"

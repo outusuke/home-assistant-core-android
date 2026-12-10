@@ -111,6 +111,12 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    // The WebView is the bulk of this process; HA keeps running in its own one
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_BACKGROUND) finish()
+    }
+
     override fun onDestroy() {
         web.destroy()
         super.onDestroy()

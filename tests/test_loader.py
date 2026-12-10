@@ -2498,3 +2498,14 @@ async def test_missing_lorawan_requirement(hass: HomeAssistant, missing: str) ->
     ):
         registrations = await loader.async_get_lorawan(hass)
     assert "sensecap" not in registrations
+
+
+async def test_android_skips_unsupported_defaults(hass: HomeAssistant) -> None:
+    """Test that default_config leaves out integrations Android cannot run."""
+    integration = await loader.async_get_integration(hass, "default_config")
+    integration.__dict__.pop("dependencies", None)
+    with patch("sys.platform", "android"):
+        dependencies = integration.dependencies
+
+    assert {"bluetooth", "dhcp", "go2rtc"}.isdisjoint(dependencies)
+    assert "zeroconf" in dependencies
