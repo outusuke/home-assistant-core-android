@@ -113,6 +113,19 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: List wheels
         run: ls -1 android/app/wheels
+      - name: Bundle native libraries from Flet wheels
+        run: |
+          for abi in arm64-v8a x86_64; do
+            pip download --only-binary :all: --python-version 3.14 --platform "android_24_${abi//-/_}" \
+              --extra-index-url https://pypi.flet.dev -c android/constraints.txt -d "$RUNNER_TEMP/$abi" \
+              cryptography cffi PyNaCl Pillow grpcio psutil
+            # Chaquopy does not search the folder Flet installs these into
+            mkdir -p "android/app/src/main/jniLibs/$abi"
+            for whl in "$RUNNER_TEMP/$abi"/flet_*.whl; do
+              unzip -joq "$whl" '*.so' -d "android/app/src/main/jniLibs/$abi" || [ $? -eq 11 ]
+            done
+            ls -1 "android/app/src/main/jniLibs/$abi"
+          done
       - name: Build signed APK
         run: |
           set -o pipefail
