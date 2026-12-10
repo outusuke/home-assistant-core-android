@@ -1,6 +1,9 @@
+import importlib.resources
+import importlib.util
 import io
 import logging
 import os
+import pathlib
 import shutil
 import ssl
 import sys
@@ -32,8 +35,24 @@ def _install_hacs(config_dir):
         logging.warning("HACS download failed, retrying on next start: %s", err)
 
 
+def _use_real_resource_paths():
+    original = importlib.resources.files
+
+    def files(anchor):
+        name = anchor if isinstance(anchor, str) else anchor.__name__
+        spec = importlib.util.find_spec(name)
+        origin = spec.origin if spec else None
+        # Chaquopy returns AssetPath, which pathlib rejects; extracted packages are real dirs
+        if origin and os.path.isfile(origin):
+            return pathlib.Path(os.path.dirname(origin))
+        return original(anchor)
+
+    importlib.resources.files = files
+
+
 def run(config_dir):
     os.makedirs(config_dir, exist_ok=True)
+    _use_real_resource_paths()
     _install_hacs(config_dir)
     # Appended so the copies bundled in the APK win
     prefix = os.path.join(config_dir, "deps")
