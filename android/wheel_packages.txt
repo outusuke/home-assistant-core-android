@@ -14,6 +14,7 @@ habluetooth==7.2.2
 bluetooth-data-tools
 pycares==5.2.1
 orjson
+meteorjson
 regex==2026.12.8
 cached-ipaddress
 dbus-fast
