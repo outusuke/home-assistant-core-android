@@ -1,0 +1,88 @@
+name: Android upstream sync
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Upstream release tag (latest stable if empty)
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM: https://github.com/home-assistant/core.git
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android
+          fetch-depth: 0
+      - name: Pick upstream tag
+        id: tag
+        run: |
+          tag="${{ inputs.tag }}"
+          if [ -z "$tag" ]; then
+            tag=$(git ls-remote --tags --refs "$UPSTREAM" \
+              | sed 's#.*refs/tags/##' \
+              | grep -E '^[0-9]{4}\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Merge tag
+        id: merge
+        run: |
+          tag="${{ steps.tag.outputs.tag }}"
+          git fetch --no-tags "$UPSTREAM" "refs/tags/$tag:refs/tags/upstream-$tag"
+          if git merge-base --is-ancestor "upstream-$tag" HEAD; then
+            echo "Already up to date with $tag"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "sync/$tag" > /dev/null; then
+            echo "Branch sync/$tag already exists"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "sync/$tag"
+          git merge --no-ff -m "Merge $tag" "upstream-$tag"
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - name: Compare pins
+        if: steps.merge.outputs.needed == 'true'
+        run: |
+          python3 - <<'PY' > pins.md
+          import re
+
+          def pins(*paths):
+              out = {}
+              for path in paths:
+                  for line in open(path):
+                      m = re.match(r"([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?==([^\s;#]+)", line.strip())
+                      if m:
+                          out[re.sub(r"[-_.]+", "-", m[1]).lower()] = m[2]
+              return out
+
+          mine = pins("android/requirements.txt")
+          upstream = pins("requirements_all.txt", "homeassistant/package_constraints.txt")
+          rows = [f"- {n}: {v} -> {upstream[n]}" for n, v in sorted(mine.items())
+                  if n in upstream and upstream[n] != v]
+          print("Pins in android/requirements.txt that differ from upstream:" if rows
+                else "All shared pins match upstream.")
+          print("\n".join(rows))
+          PY
+          cat pins.md
+      - name: Push and open PR
+        if: steps.merge.outputs.needed == 'true'
+        run: |
+          tag="${{ steps.tag.outputs.tag }}"
+          git push origin "sync/$tag"
+          gh pr create --base android --head "sync/$tag" \
+            --title "Merge upstream $tag" --body-file pins.md
