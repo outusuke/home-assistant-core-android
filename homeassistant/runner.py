@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Generator
 from contextlib import contextmanager
+import ctypes
 import dataclasses
 from datetime import datetime
 import errno
@@ -42,7 +43,7 @@ from .util.thread import deadlock_safe_shutdown
 # use case.
 #
 # Every worker thread stays alive once started, and phones have little RAM to spare
-MAX_EXECUTOR_WORKERS = 16 if sys.platform == "android" else 64
+MAX_EXECUTOR_WORKERS = 8 if sys.platform == "android" else 64
 TASK_CANCELATION_TIMEOUT = 5
 
 # Lock file configuration
@@ -266,6 +267,8 @@ def _freeze_startup_objects(event: Event) -> None:
     """Keep full collections from rescanning the startup heap, which is slow on phones."""
     gc.collect()
     gc.freeze()
+    # Hand freed startup heap back to Android; unknown option is a harmless no-op
+    ctypes.CDLL("libc.so").mallopt(-101, 0)
 
 
 def _enable_posix_spawn() -> None:
