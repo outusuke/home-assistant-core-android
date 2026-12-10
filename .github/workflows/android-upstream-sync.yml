@@ -84,11 +84,15 @@ jobs:
           cat pins.md
       - name: Push and open PR
         if: steps.merge.outputs.needed == 'true'
+        env:
+          # github.token can't open PRs unless the repo setting allows it
+          GH_TOKEN: ${{ secrets.SYNC_PR_TOKEN || github.token }}
         run: |
           tag="${{ steps.tag.outputs.tag }}"
           git push origin "sync/$tag"
           gh pr create --base android --head "sync/$tag" \
-            --title "Merge upstream $tag" --body-file pins.md
+            --title "Merge upstream $tag" --body-file pins.md \
+            || echo "::warning::PR not created, open https://github.com/$GITHUB_REPOSITORY/pull/new/sync/$tag"
 
   test:
     needs: sync
