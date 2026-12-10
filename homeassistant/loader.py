@@ -12,6 +12,7 @@ import importlib
 import logging
 import os
 import pathlib
+import pkgutil
 import sys
 import time
 from types import ModuleType
@@ -774,6 +775,18 @@ def async_register_preload_platform(hass: HomeAssistant, platform_name: str) -> 
         preload_platforms.append(platform_name)
 
 
+def _list_integration_files(path: pathlib.Path) -> set[str]:
+    """List the files and modules of an integration."""
+    files = set(os.listdir(path))
+    if sys.platform == "android":
+        # Modules stay inside the APK, so ask the import system for them
+        files.update(
+            module.name if module.ispkg else f"{module.name}.py"
+            for module in pkgutil.iter_modules([str(path)])
+        )
+    return files
+
+
 @final  # Final to allow direct checking of the type instead of using isinstance
 class Integration:
     """An integration in Home Assistant."""
@@ -806,7 +819,7 @@ class Integration:
                 f"{root_module.__name__}.{domain}",
                 file_path,
                 manifest,
-                None if is_virtual else set(os.listdir(file_path)),
+                None if is_virtual else _list_integration_files(file_path),
             )
 
             if not integration.import_executor:
