@@ -51,8 +51,8 @@ chaquopy {
     defaultConfig {
         version = "3.14"
         buildPython("python")
-        // pip cannot run from inside the APK
-        extractPackages("pip")
+        // pip cannot run from inside the APK, and intents needs a real path to its data
+        extractPackages("pip", "home_assistant_intents")
         // Install the CI-built wheel by path so PyPI's homeassistant is never considered
         val haWheel = layout.projectDirectory.dir("wheels").asFile
             .listFiles { f -> f.name.startsWith("homeassistant-") && f.name.endsWith(".whl") }
