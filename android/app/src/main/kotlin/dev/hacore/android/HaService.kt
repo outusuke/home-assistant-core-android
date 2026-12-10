@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import android.os.Process
 import android.util.Log
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
@@ -30,7 +31,9 @@ class HaService : Service() {
                 try {
                     if (!Python.isStarted()) Python.start(AndroidPlatform(this))
                     val configDir = filesDir.resolve("config").absolutePath
-                    Python.getInstance().getModule("ha_service").callAttr("run", configDir)
+                    val exitCode = Python.getInstance().getModule("ha_service").callAttr("run", configDir).toInt()
+                    // HA asks for a restart with 100; a fresh process is needed and START_STICKY brings it back
+                    if (exitCode == 100) Process.killProcess(Process.myPid())
                 } catch (e: Exception) {
                     Log.e("HaService", "Home Assistant stopped", e)
                 }

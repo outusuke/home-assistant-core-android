@@ -25,6 +25,7 @@
 
         <service
             android:name=".HaService"
+            android:process=":ha"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
