@@ -2117,3 +2117,17 @@ async def test_serial_proxy_stub_sync(hass: HomeAssistant) -> None:
             url="esphome-hass-usb://192.0.2.1",
             baudrate=115200,
         )
+
+
+async def test_no_polling_on_android(hass: HomeAssistant) -> None:
+    """Test that Android neither watches nor polls for USB devices."""
+    with (
+        patch("sys.platform", "android"),
+        patch("homeassistant.components.usb.AIOUSBWatcher") as mock_watcher,
+        patch("homeassistant.components.usb.async_track_time_interval") as mock_track,
+    ):
+        assert await async_setup_component(hass, DOMAIN, {"usb": {}})
+        await hass.async_block_till_done()
+
+    mock_watcher.assert_not_called()
+    mock_track.assert_not_called()

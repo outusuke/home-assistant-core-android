@@ -492,3 +492,15 @@ def test_create_event_loop() -> None:
     finally:
         for loop in created:
             loop.close()
+
+
+def test_freeze_startup_objects() -> None:
+    """Test that startup objects are frozen out of garbage collection."""
+    with (
+        patch("homeassistant.runner.gc.collect") as mock_collect,
+        patch("homeassistant.runner.gc.freeze") as mock_freeze,
+    ):
+        runner._freeze_startup_objects(MagicMock())
+
+    mock_collect.assert_called_once()
+    mock_freeze.assert_called_once()

@@ -261,15 +261,17 @@ class USBDiscovery:
 
     async def async_setup(self) -> None:
         """Set up USB Discovery."""
-        try:
-            await self._async_start_aiousbwatcher()
-        except InotifyNotAvailableError as ex:
-            _LOGGER.info(
-                "Falling back to periodic filesystem polling for development, "
-                "aiousbwatcher is not available on this system: %s",
-                ex,
-            )
-            self._async_start_monitor_polling()
+        # Apps cannot see /dev/bus/usb, so polling would rescan every 5s forever
+        if sys.platform != "android":
+            try:
+                await self._async_start_aiousbwatcher()
+            except InotifyNotAvailableError as ex:
+                _LOGGER.info(
+                    "Falling back to periodic filesystem polling for development, "
+                    "aiousbwatcher is not available on this system: %s",
+                    ex,
+                )
+                self._async_start_monitor_polling()
 
         self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, self.async_start)
         self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self.async_stop)

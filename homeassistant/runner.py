@@ -7,6 +7,7 @@ import dataclasses
 from datetime import datetime
 import errno
 import fcntl
+import gc
 from io import TextIOWrapper
 import json
 import logging
@@ -23,8 +24,8 @@ from typing import Any
 import packaging.tags
 
 from . import bootstrap
-from .const import __version__
-from .core import callback
+from .const import EVENT_HOMEASSISTANT_STARTED, __version__
+from .core import Event, callback
 from .helpers.frame import warn_use
 from .util.executor import InterruptibleThreadPoolExecutor
 from .util.resource import set_open_file_descriptor_limit
@@ -40,7 +41,8 @@ from .util.thread import deadlock_safe_shutdown
 # updating so this number should be higher than the default
 # use case.
 #
-MAX_EXECUTOR_WORKERS = 64
+# Every worker thread stays alive once started, and phones have little RAM to spare
+MAX_EXECUTOR_WORKERS = 16 if sys.platform == "android" else 64
 TASK_CANCELATION_TIMEOUT = 5
 
 # Lock file configuration
@@ -253,7 +255,17 @@ async def setup_and_run_hass(runtime_config: RuntimeConfig) -> int:
     # threading._shutdown can deadlock forever
     threading._shutdown = deadlock_safe_shutdown  # type: ignore[attr-defined]  # noqa: SLF001
 
+    if sys.platform == "android":
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _freeze_startup_objects)
+
     return await hass.async_run()
+
+
+@callback
+def _freeze_startup_objects(event: Event) -> None:
+    """Keep full collections from rescanning the startup heap, which is slow on phones."""
+    gc.collect()
+    gc.freeze()
 
 
 def _enable_posix_spawn() -> None:
