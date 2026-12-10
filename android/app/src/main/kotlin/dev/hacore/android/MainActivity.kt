@@ -98,6 +98,24 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+        web.resumeTimers()
+    }
+
+    // Hidden pages let the frontend suspend its websocket instead of rendering in the background
+    override fun onPause() {
+        web.onPause()
+        web.pauseTimers()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        web.destroy()
+        super.onDestroy()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val clip = data?.clipData

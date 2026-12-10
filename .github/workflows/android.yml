@@ -43,6 +43,11 @@ jobs:
           - gazetteer-matcher==1.1.0
           - pymicro-vad==1.0.1
           - pyspeex-noise==1.0.2
+          - multidict==7.2.1
+          - yarl==1.25.1
+          - frozenlist==1.8.0
+          - propcache==0.5.4
+          - SQLAlchemy==2.1.9
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -65,7 +70,10 @@ jobs:
         run: pipx run cibuildwheel==4.4.0 pkg --output-dir wheelhouse
       - name: List built wheels
         if: always()
-        run: ls -1 wheelhouse || echo "no wheels built"
+        run: |
+          ls -1 wheelhouse || echo "no wheels built"
+          # PyPI's Android fallback for these is pure Python, which is much slower
+          ls wheelhouse/*android*.whl >/dev/null 2>&1 || echo "::warning::No Android wheel for ${{ matrix.pkg }}"
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.pkg }}
