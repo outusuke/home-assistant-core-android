@@ -5,12 +5,16 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
+import android.view.Gravity
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private val url = "http://127.0.0.1:8123"
@@ -26,16 +30,43 @@ class MainActivity : Activity() {
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.webViewClient = object : WebViewClient() {
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                // The server takes a while to come up on first start
-                if (request.isForMainFrame) {
-                    Handler(Looper.getMainLooper()).postDelayed({ view.loadUrl(url) }, 3000)
+        web.webViewClient = WebViewClient()
+
+        val loading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(ProgressBar(context))
+            addView(TextView(context).apply {
+                text = "Starting Home Assistant…"
+                textSize = 16f
+                gravity = Gravity.CENTER
+                setPadding(0, 48, 0, 0)
+            })
+        }
+        setContentView(loading)
+
+        thread {
+            while (!isDestroyed && !serverReady()) Thread.sleep(1000)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    setContentView(web)
+                    web.loadUrl(url)
                 }
             }
         }
-        setContentView(web)
-        web.loadUrl(url)
+    }
+
+    private fun serverReady(): Boolean {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        return try {
+            connection.connectTimeout = 1000
+            connection.readTimeout = 5000
+            connection.responseCode == HttpURLConnection.HTTP_OK
+        } catch (e: IOException) {
+            false
+        } finally {
+            connection.disconnect()
+        }
     }
 
     @Deprecated("Deprecated in Java")
