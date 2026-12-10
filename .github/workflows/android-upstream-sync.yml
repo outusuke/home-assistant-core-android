@@ -11,13 +11,19 @@ on:
         type: string
         default: ""
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   sync:
+    name: sync
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # To push the sync branch
+      pull-requests: write # To open the sync PR
     outputs:
       needed: ${{ steps.merge.outputs.needed }}
       tag: ${{ steps.tag.outputs.tag }}
@@ -25,14 +31,17 @@ jobs:
       UPSTREAM: https://github.com/home-assistant/core.git
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      # The merge and push below need the token
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # zizmor: ignore[artipacked]
         with:
           ref: android
           fetch-depth: 0
       - name: Pick upstream tag
         id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          tag="${{ inputs.tag }}"
+          tag="$INPUT_TAG"
           if [ -z "$tag" ]; then
             tag=$(git ls-remote --tags --refs "$UPSTREAM" \
               | sed 's#.*refs/tags/##' \
@@ -41,8 +50,10 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Merge tag
         id: merge
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          tag="${{ steps.tag.outputs.tag }}"
+          tag="$TAG"
           git fetch --no-tags "$UPSTREAM" "refs/tags/$tag:refs/tags/upstream-$tag"
           if git merge-base --is-ancestor "upstream-$tag" HEAD; then
             echo "Already up to date with $tag"
@@ -88,8 +99,9 @@ jobs:
         env:
           # github.token can't open PRs unless the repo setting allows it
           GH_TOKEN: ${{ secrets.SYNC_PR_TOKEN || github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          tag="${{ steps.tag.outputs.tag }}"
+          tag="$TAG"
           git push origin "sync/$tag"
           gh pr create --base android --head "sync/$tag" \
             --title "Merge upstream $tag" --body-file pins.md \
@@ -98,6 +110,8 @@ jobs:
   test:
     needs: sync
     if: needs.sync.outputs.needed == 'true'
-    uses: ./.github/workflows/android-tests.yml
+    permissions:
+      contents: read # To check out the sync branch
+    uses: ./.github/workflows/android-tests.yml # zizmor: ignore[self-repository]
     with:
       ref: sync/${{ needs.sync.outputs.tag }}
