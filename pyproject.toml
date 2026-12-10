@@ -890,6 +890,9 @@ split-on-trailing-comma = false
 "homeassistant/scripts/*" = ["T201"]
 "script/*" = ["T20"]
 
+# Standalone CI and app scripts, not part of a package
+"android/**" = ["D100", "D103", "INP001", "T201"]
+
 # Keep Core's wrapper from shadowing the installed hassfest package.
 "script/hassfest/*" = ["INP001"]
 

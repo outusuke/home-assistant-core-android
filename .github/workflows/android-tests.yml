@@ -1,5 +1,6 @@
 name: Android tests
 
+# yamllint disable-line rule:truthy
 on:
   workflow_dispatch:
   workflow_call:
@@ -23,6 +24,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
+      - name: Create venv
+        # Home Assistant refuses to start outside a venv
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Install
         run: |
           pip install -r requirements.txt -r requirements_test.txt -e . -e packages/pytest-homeassistant
