@@ -49,8 +49,6 @@ def install(package: str, upgrade: bool, timeout: int | None) -> bool:
         # Source builds need a compiler and a Python executable
         "--only-binary",
         ":all:",
-        "--extra-index-url",
-        "https://pypi.flet.dev",
         "--use-deprecated",
         "legacy-certs",
         "--cert",
@@ -59,14 +57,19 @@ def install(package: str, upgrade: bool, timeout: int | None) -> bool:
         "--disable-pip-version-check",
         "--progress-bar",
         "off",
+        # Startup waits on installs, so give up early on a bad connection
+        "--retries",
+        "1",
+        "--timeout",
+        str(min(timeout or 15, 15)),
     ]
     if upgrade:
         args.append("--upgrade")
-    if timeout:
-        args += ["--timeout", str(timeout)]
-
     with _LOCK:
         code = main([*args, package])
+        # Flet is slower and only needed for wheels PyPI lacks
+        if code != 0:
+            code = main([*args, "--extra-index-url", "https://pypi.flet.dev", package])
     importlib.invalidate_caches()
     if code == 0:
         return True

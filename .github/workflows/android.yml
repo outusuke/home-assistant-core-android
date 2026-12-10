@@ -111,7 +111,7 @@ jobs:
           sed -i -E 's/"cryptography==[^"]*"/"cryptography"/; s/"pyopenssl==[^"]*"/"pyopenssl==26.2.0"/' pyproject.toml
           pip wheel . --no-deps -w android/app/wheels
           # Chaquopy will not take these sdist-only packages from PyPI
-          pip wheel pyric==0.1.6.3 PyTurboJPEG==1.8.3 --no-deps -w android/app/wheels
+          pip wheel pyric==0.1.6.3 PyTurboJPEG==1.8.3 PyQRCode==1.2.1 --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
