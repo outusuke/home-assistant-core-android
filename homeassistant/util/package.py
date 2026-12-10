@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 
 from packaging.requirements import InvalidRequirement, Requirement
 
+from . import android_pip
 from .json import JSON_DECODE_EXCEPTIONS, json_loads_array
 from .system_info import is_official_image
 
@@ -151,6 +152,8 @@ def install_package(
     Return boolean if install successful.
     """
     _LOGGER.info("Attempting install of %s", package)
+    if sys.platform == "android":
+        return android_pip.install(package, upgrade, timeout)
     env = os.environ.copy()
     args = [
         sys.executable,

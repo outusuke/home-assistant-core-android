@@ -52,7 +52,7 @@ chaquopy {
         version = "3.14"
         buildPython("python")
         // HA finds integration platforms by listing .py files on disk
-        extractPackages("homeassistant")
+        extractPackages("homeassistant", "pip")
         // Install the CI-built wheel by path so PyPI's homeassistant is never considered
         val haWheel = layout.projectDirectory.dir("wheels").asFile
             .listFiles { f -> f.name.startsWith("homeassistant-") && f.name.endsWith(".whl") }
@@ -64,7 +64,7 @@ chaquopy {
             // Exact pins stop pip backtracking into releases without Android wheels
             options("--constraint", rootProject.file("constraints.txt").path)
             install(haWheel.path)
-            // Integration requirements, since HA runs with --skip-pip
+            // Preinstalled so the default integrations work offline
             install("-r", rootProject.file("requirements.txt").path)
         }
     }
