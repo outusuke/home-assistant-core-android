@@ -103,7 +103,7 @@ jobs:
       - name: Build Home Assistant wheel from this checkout
         run: |
           sed -i '/"uv==/d' pyproject.toml
-          sed -i -E 's/"(cryptography|Pillow)==[^"]*"/"\1"/' pyproject.toml
+          sed -i -E 's/"cryptography==[^"]*"/"cryptography"/; s/"pyopenssl==[^"]*"/"pyopenssl==26.2.0"/' pyproject.toml
           pip wheel . --no-deps -w android/app/wheels
       - name: Decode keystore
         run: |

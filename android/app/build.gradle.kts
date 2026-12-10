@@ -59,6 +59,9 @@ chaquopy {
             options("--find-links", layout.projectDirectory.dir("wheels").asFile.path)
             // Flet publishes Android wheels (cryptography, cffi, ...) that PyPI and Chaquopy lack
             options("--extra-index-url", "https://pypi.flet.dev")
+            // Newest releases have no Android wheels
+            install("cryptography==48.0.0")
+            install("grpcio==1.85.1")
             install(haWheel.path)
         }
     }
