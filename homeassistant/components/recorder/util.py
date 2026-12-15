@@ -7,7 +7,6 @@ from datetime import date, datetime, timedelta
 import functools
 import logging
 import os
-import sys
 import time
 from typing import TYPE_CHECKING, Any, Concatenate, NamedTuple, NoReturn, cast
 
@@ -703,9 +702,7 @@ def setup_connection_for_dialect(
                 )
 
         # The upper bound on the cache size is approximately 16MiB of memory
-        # (2MiB on Android, where each pooled connection keeps its own cache)
-        cache_kib = 2048 if sys.platform == "android" else 16384
-        execute_on_connection(dbapi_connection, f"PRAGMA cache_size = -{cache_kib}")
+        execute_on_connection(dbapi_connection, "PRAGMA cache_size = -16384")
 
         #
         # Enable FULL synchronous if they have a commit interval of 0
